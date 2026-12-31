@@ -9,13 +9,16 @@ jobs:
         env:
           TESLA_CLIENT_SECRET: ${{ secrets.TESLA_CLIENT_SECRET }}
         run: |
-          TOKEN=$(curl -s -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token \
+          echo "secret length: ${#TESLA_CLIENT_SECRET}"
+          RESP=$(curl -s -w '\nHTTP %{http_code}' -X POST https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token \
             -H 'Content-Type: application/x-www-form-urlencoded' \
             --data-urlencode 'grant_type=client_credentials' \
             --data-urlencode 'client_id=ccc182a9-ee3e-4215-84ca-f8d0618ee16b' \
             --data-urlencode "client_secret=$TESLA_CLIENT_SECRET" \
             --data-urlencode 'audience=https://fleet-api.prd.eu.vn.cloud.tesla.com' \
-            --data-urlencode 'scope=openid vehicle_device_data vehicle_location' | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))')
+            --data-urlencode 'scope=openid vehicle_device_data vehicle_location')
+          echo "$RESP" | sed -E 's/"access_token":"[^"]+"/"access_token":"[masked]"/; s/"refresh_token":"[^"]+"/"refresh_token":"[masked]"/'
+          TOKEN=$(echo "$RESP" | head -1 | python3 -c 'import sys,json; print(json.load(sys.stdin).get("access_token",""))' 2>/dev/null || true)
           if [ -z "$TOKEN" ]; then echo "Partner token refused"; exit 1; fi
           curl -s -w '\nHTTP %{http_code}\n' -X POST https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts \
             -H "Authorization: Bearer $TOKEN" \
