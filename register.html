@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Enregistrement Tesla</title>
+<body style="font-family:sans-serif;max-width:640px;margin:40px auto;padding:0 16px">
+<h1>Enregistrement du domaine Tesla</h1>
+<p>Colle ton Client Secret, puis touche le bouton. Il est envoyé uniquement à Tesla.</p>
+<input id="secret" type="password" style="width:100%;padding:12px;font-size:16px" placeholder="Client Secret">
+<button id="go" style="margin-top:16px;padding:12px 24px;font-size:16px">Enregistrer</button>
+<pre id="out" style="white-space:pre-wrap;margin-top:16px"></pre>
+<script>
+document.getElementById('go').onclick = async () => {
+  const out = document.getElementById('out');
+  const secret = document.getElementById('secret').value.trim();
+  out.textContent = 'En cours...';
+  try {
+    const body = new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: 'ccc182a9-ee3e-4215-84ca-f8d0618ee16b',
+      client_secret: secret,
+      audience: 'https://fleet-api.prd.eu.vn.cloud.tesla.com',
+      scope: 'openid vehicle_device_data vehicle_location'
+    });
+    const r1 = await fetch('https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body});
+    const t = await r1.json();
+    if (!t.access_token) { out.textContent = 'Refus Tesla (jeton) : ' + JSON.stringify(t); return; }
+    const r2 = await fetch('https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts', {method:'POST', headers:{'Authorization':'Bearer ' + t.access_token, 'Content-Type':'application/json'}, body: JSON.stringify({domain:'michelgauthier222.github.io'})});
+    const d = await r2.json();
+    out.textContent = 'Réponse Tesla (' + r2.status + ') : ' + JSON.stringify(d);
+  } catch (e) { out.textContent = 'Erreur : ' + e; }
+};
+</script></body></html>
